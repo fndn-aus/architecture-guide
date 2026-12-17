@@ -1,0 +1,777 @@
+<!DOCTYPE html>
+<html lang="en-AU">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Job architecture: a visual guide | FNDN</title>
+<meta name="description" content="Zoom out from a single job to the whole job architecture: levels, career tracks, sub-families, families, functions and pay.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600&family=Zilla+Slab:wght@500;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #F0E6E1;
+    --paper: #FAF5F1;
+    --tone: #E6D8CE;
+    --ink: #1A1B1F;
+    --deep: #172A28;
+    --mint: #BCE9E2;
+    --muted: #5F5B57;
+    --line: rgba(26, 27, 31, .16);
+    --sans: "Outfit", system-ui, -apple-system, "Segoe UI", sans-serif;
+    --serif: "Zilla Slab", Georgia, serif;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; }
+  body {
+    background: var(--bg);
+    color: var(--ink);
+    font-family: var(--sans);
+    font-weight: 300;
+    font-size: 16px;
+    line-height: 1.55;
+    -webkit-font-smoothing: antialiased;
+  }
+  button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; }
+  :focus-visible { outline: 2px solid var(--deep); outline-offset: 3px; }
+
+  .app {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 440px;
+    grid-template-rows: auto minmax(0, 1fr);
+    height: 100vh;
+    height: 100dvh;
+  }
+  header {
+    grid-column: 1 / -1;
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 24px;
+    padding: 20px 32px 18px;
+    border-bottom: 1px solid var(--line);
+  }
+  .brand { font-family: var(--serif); font-weight: 600; font-size: 22px; letter-spacing: .04em; color: var(--deep); }
+  .strap { font-size: 14px; color: var(--muted); font-weight: 400; }
+
+  /* ---------- Stage (diagram) ---------- */
+  .stage { position: relative; overflow: hidden; touch-action: pan-y; }
+  .stage svg { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+  .labels { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
+  .lb {
+    position: absolute; left: 0; top: 0;
+    white-space: nowrap;
+    opacity: 0;
+    transition: opacity .45s ease;
+    will-change: transform;
+    color: var(--ink);
+  }
+  .lb.on { opacity: 1; }
+  .lb span { display: block; }
+  .lb.sf span { transform: translate(-50%, -100%); font-size: 11px; font-weight: 400; color: var(--muted); padding-bottom: 5px; }
+  .lb.sf span { transition: font-size .35s ease, color .35s ease; }
+  .labels[data-stop="3"] .lb.sf span { font-family: var(--serif); font-size: 20px; font-weight: 500; color: var(--deep); padding-bottom: 12px; }
+  .labels[data-stop="3"] .lb.sf:not(.mg) span::after { content: ""; display: block; height: 3px; margin-top: 6px; background: var(--mint); }
+  .labels[data-stop="3"] .lb.sf.mg span { font-family: var(--sans); font-size: 13px; font-weight: 400; color: var(--muted); }
+  .lb.fam span { transform: translate(0, -100%); font-size: 12px; font-weight: 500; padding-bottom: 5px; letter-spacing: .01em; }
+  .lb.func span { transform: translate(-100%, -50%); font-family: var(--serif); font-weight: 500; font-size: 15px; padding-right: 14px; text-align: right; white-space: normal; width: 118px; line-height: 1.2; }
+  .lb.track span { transform: translate(-50%, 0); font-size: 12px; font-weight: 400; color: var(--muted); padding-top: 8px; }
+  .lb.axis span { transform: translate(-50%, -50%) rotate(-90deg); font-size: 12px; font-weight: 400; color: var(--muted); letter-spacing: .02em; }
+
+  .caption {
+    position: absolute; left: 32px; right: 32px; bottom: 92px;
+    font-size: 13px; font-weight: 400; color: var(--muted);
+    text-align: center;
+  }
+  .stepper {
+    position: absolute; left: 0; right: 0; bottom: 0;
+    display: flex; align-items: center; justify-content: center; gap: 20px;
+    padding: 0 28px; height: 76px;
+    border-top: 1px solid var(--line);
+    background: var(--bg);
+  }
+  .rail { list-style: none; display: flex; margin: 0; padding: 0; flex: 0 1 620px; }
+  .rail li { flex: 1; position: relative; }
+  .rail li::before {
+    content: ""; position: absolute; top: 17px; right: 50%; width: 100%; height: 1px;
+    background: rgba(26, 27, 31, .28); transition: background .3s;
+  }
+  .rail li:first-child::before { display: none; }
+  .rail li.done::before { background: var(--deep); height: 2px; top: 16.5px; }
+  .rail button {
+    position: relative; width: 100%; height: 56px; display: block;
+    font-size: 12px; font-weight: 400; color: var(--muted);
+  }
+  .rail button i {
+    position: absolute; left: 50%; top: 11px; width: 13px; height: 13px; margin-left: -6.5px;
+    border-radius: 50%; border: 1.5px solid var(--deep); background: var(--bg);
+    transition: transform .3s, background .3s;
+  }
+  .rail li.done button i { background: var(--deep); }
+  .rail button[aria-current="step"] i { background: var(--mint); transform: scale(1.5); }
+  .rail button:hover i { background: var(--mint); }
+  .rail button span {
+    position: absolute; left: 50%; top: 33px; transform: translateX(-50%);
+    white-space: nowrap; transition: color .25s, opacity .25s;
+  }
+  .rail button:hover span { color: var(--ink); }
+  .rail button[aria-current="step"] span { color: var(--ink); font-weight: 500; }
+  .arrow-btn {
+    flex: none; width: 40px; height: 40px; display: grid; place-items: center;
+    border: 1px solid rgba(23, 42, 40, .45); color: var(--deep); font-size: 16px; line-height: 1;
+    transition: background .2s, color .2s, opacity .2s;
+  }
+  .arrow-btn:hover:not(:disabled) { background: var(--deep); color: #fff; }
+  .arrow-btn:disabled { opacity: .25; cursor: default; }
+
+  /* ---------- SVG ---------- */
+  svg * { vector-effect: non-scaling-stroke; }
+  .fade { opacity: 0; transition: opacity .55s ease; }
+  .fade.on { opacity: 1; }
+  .func-frame { fill: var(--tone); }
+  .fam-frame { fill: var(--bg); stroke: rgba(23, 42, 40, .35); stroke-width: 1; }
+  .box rect.b { fill: var(--paper); stroke: var(--ink); stroke-width: 1; }
+  .box.m rect.b { fill: var(--bg); }
+  .box.focus rect.b { fill: var(--mint); stroke: var(--deep); stroke-width: 1.5; }
+  .box text { font-family: var(--sans); fill: var(--ink); }
+  .bc { font-size: 6.5px; font-weight: 500; fill: var(--muted) !important; opacity: 0; transition: opacity .35s; }
+  .bt { font-size: 8.5px; font-weight: 400; opacity: 0; transition: opacity .35s; }
+  svg.txt .bc, svg.txt .bt { opacity: 1; }
+  svg[data-stop="0"] .bc, svg[data-stop="0"] .bt { opacity: 0; }
+  .detail { opacity: 0; transition: opacity .45s; }
+  svg[data-stop="0"] .detail { opacity: 1; }
+  .detail .d-title { font-family: var(--serif); font-weight: 500; font-size: 50px; }
+  .detail .d-tag { font-size: 24px; font-weight: 500; letter-spacing: .08em; fill: var(--deep) !important; }
+  .detail rect { fill: rgba(255, 255, 255, .5); stroke: rgba(23, 42, 40, .3); stroke-width: 1; }
+  .detail .d-lab { font-size: 31px; font-weight: 500; }
+  .detail .d-sub { font-size: 21px; font-weight: 300; }
+  .pay { opacity: 0; transition: opacity .45s; }
+  svg[data-stop="6"] .pay { opacity: 1; }
+  .pay line { stroke: rgba(26, 27, 31, .25); stroke-width: 1; }
+  .pay rect { fill: var(--deep); }
+  .tie { stroke: var(--deep); stroke-width: 1; }
+  .arrow { stroke: var(--deep); stroke-width: 1; fill: none; }
+
+  /* ---------- Panel ---------- */
+  .panel { border-left: 1px solid var(--line); display: flex; flex-direction: column; min-height: 0; }
+  .panel-scroll { flex: 1; overflow-y: auto; padding: 40px 40px 24px; }
+  .panel-inner { transition: opacity .25s ease; }
+  .panel-inner.swap { opacity: 0; }
+  .eyebrow { font-size: 12px; font-weight: 500; letter-spacing: .14em; text-transform: uppercase; color: var(--muted); margin: 0 0 14px; }
+  h1 { font-family: var(--serif); font-weight: 500; font-size: 34px; line-height: 1.12; margin: 0 0 16px; color: var(--deep); }
+  .lead { font-size: 17.5px; line-height: 1.5; font-weight: 300; margin: 0 0 24px; }
+  .ask { background: var(--mint); padding: 16px 20px 18px; margin: 0 0 24px; }
+  .ask h2 { font-family: var(--sans); font-size: 11.5px; font-weight: 500; letter-spacing: .12em; text-transform: uppercase; color: var(--deep); margin: 0 0 6px; opacity: .75; }
+  .ask p { margin: 0; font-family: var(--serif); font-weight: 500; font-size: 20px; line-height: 1.28; color: var(--deep); }
+  .acc { border-top: 1px solid var(--line); }
+  .acc:last-child { border-bottom: 1px solid var(--line); }
+  .acc h2 { margin: 0; font: inherit; }
+  .acc-btn {
+    width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 12px;
+    padding: 14px 0; font-size: 15.5px; font-weight: 500; text-align: left; color: var(--ink);
+  }
+  .acc-btn::after {
+    content: ""; flex: none; width: 11px; height: 11px;
+    background: linear-gradient(var(--deep), var(--deep)) center / 100% 1.5px no-repeat, linear-gradient(var(--deep), var(--deep)) center / 1.5px 100% no-repeat;
+    transition: transform .3s;
+  }
+  .acc-btn[aria-expanded="true"]::after { transform: rotate(45deg); }
+  .acc-btn:hover { color: var(--deep); }
+  .acc-body { display: grid; grid-template-rows: 0fr; transition: grid-template-rows .32s ease; }
+  .acc.open .acc-body { grid-template-rows: 1fr; }
+  .acc-body > div { overflow: hidden; }
+  .acc-body p { margin: 0 0 10px; font-size: 15.5px; font-weight: 400; }
+  .acc-body > div > :last-child { margin-bottom: 18px; }
+  .parts { margin: 0; padding: 0; display: grid; grid-template-columns: auto 1fr; gap: 7px 16px; font-size: 14.5px; }
+  .parts dt { font-weight: 500; }
+  .parts dd { margin: 0; color: var(--muted); font-weight: 400; }
+  .term { font: inherit; color: inherit; border-bottom: 1px dashed var(--deep); cursor: help; }
+  .term:hover, .term:focus-visible { background: var(--mint); }
+  .panel-foot { display: flex; gap: 10px; padding: 16px 40px 20px; border-top: 1px solid var(--line); }
+  .foot-back { flex: none; width: 52px; border: 1px solid rgba(23, 42, 40, .45); color: var(--deep); font-size: 17px; transition: background .2s, color .2s, opacity .2s; }
+  .foot-back:hover:not(:disabled) { background: var(--deep); color: #fff; }
+  .foot-back:disabled { opacity: .25; cursor: default; }
+  .foot-next {
+    flex: 1; display: flex; align-items: center; justify-content: space-between; gap: 12px;
+    background: var(--deep); color: #fff; padding: 10px 18px; text-align: left; min-height: 52px;
+    transition: background .2s;
+  }
+  .foot-next:hover { background: #24423E; }
+  .foot-next small { display: block; font-size: 11px; font-weight: 400; letter-spacing: .1em; text-transform: uppercase; opacity: .7; }
+  .foot-next b { display: block; font-weight: 500; font-size: 16px; }
+  .foot-next span:last-child { font-size: 18px; }
+  .tip {
+    position: fixed; left: 0; top: 0; z-index: 20; max-width: 270px; pointer-events: none;
+    background: var(--deep); color: #fff; padding: 10px 13px; font-size: 13px; font-weight: 400; line-height: 1.4;
+    opacity: 0; transition: opacity .15s;
+  }
+  .tip.on { opacity: 1; }
+  .tip b { display: block; font-weight: 500; }
+  .tip span { opacity: .8; }
+  .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+  @media (max-width: 1180px) {
+    .app { grid-template-columns: minmax(0, 1fr) 380px; }
+    .rail button span { opacity: 0; }
+    .rail button[aria-current="step"] span, .rail button:hover span { opacity: 1; }
+    .panel-scroll { padding: 34px 30px 20px; }
+    .panel-foot { padding: 14px 30px 18px; }
+  }
+  @media (max-width: 860px) {
+    html, body { height: auto; }
+    .app { display: block; height: auto; }
+    header { padding: 14px 18px 12px; }
+    .strap { font-size: 12px; text-align: right; }
+    .stage { position: sticky; top: 0; height: 50vh; height: 50svh; min-height: 320px; background: var(--bg); z-index: 2; border-bottom: 1px solid var(--line); }
+    .stepper { padding: 0 12px; height: 60px; gap: 8px; }
+    .rail button { height: 52px; }
+    .rail button i { top: 9px; }
+    .rail li::before { top: 15px; }
+    .rail li.done::before { top: 14.5px; }
+    .rail button span { top: 30px; font-size: 11px; }
+    .rail button:hover span { opacity: 0; }
+    .rail button[aria-current="step"] span { opacity: 1; }
+    .arrow-btn { width: 36px; height: 36px; }
+    .caption { bottom: 68px; left: 14px; right: 14px; font-size: 12px; }
+    .panel { border-left: 0; display: block; }
+    .panel-scroll { overflow: visible; padding: 26px 20px 20px; }
+    .panel-foot { padding: 16px 20px 32px; }
+    h1 { font-size: 28px; }
+    .lead { font-size: 16.5px; }
+    .lb.func span { font-size: 11.5px; width: 84px; padding-right: 8px; }
+    .lb.fam span { font-size: 10.5px; }
+    .labels[data-stop="3"] .lb.sf span { font-size: 14px; padding-bottom: 8px; }
+    .labels[data-stop="3"] .lb.sf.mg span { font-size: 11px; }
+    .detail .d-sub { display: none; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .fade, .lb, .bc, .bt, .detail, .pay, .panel-inner, .acc-body, .rail button i { transition: none; }
+  }
+</style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <div class="brand">FNDN</div>
+    <div class="strap">Job architecture, from one job to the whole map</div>
+  </header>
+
+  <section class="stage" id="stage" aria-label="Job architecture diagram">
+    <svg id="svg" role="img" aria-labelledby="svgdesc" preserveAspectRatio="xMidYMid meet"><desc id="svgdesc"></desc></svg>
+    <div class="labels" id="labels" aria-hidden="true"></div>
+    <div class="caption" id="caption"></div>
+    <nav class="stepper" aria-label="Zoom levels">
+      <button class="arrow-btn" id="prev" type="button" aria-label="Zoom in one level">&larr;</button>
+      <ol class="rail" id="steps"></ol>
+      <button class="arrow-btn" id="next" type="button" aria-label="Zoom out one level">&rarr;</button>
+    </nav>
+  </section>
+
+  <main class="panel" id="panel">
+    <div class="panel-scroll" id="panelScroll">
+      <div class="panel-inner" id="panelInner" aria-live="polite"></div>
+    </div>
+    <div class="panel-foot">
+      <button class="foot-back" id="footPrev" type="button" aria-label="Zoom in one level">&larr;</button>
+      <button class="foot-next" id="footNext" type="button"></button>
+    </div>
+  </main>
+  <div class="tip" id="tip" role="tooltip"></div>
+</div>
+
+<script>
+(function () {
+  'use strict';
+
+  /* ================= Content ================= */
+  var STOPS = [
+    {
+      id: 'job', nav: 'Job', title: 'What is a job?',
+      lead: 'A job is a defined bundle of work the organisation needs done. It exists independently of whoever holds it.',
+      parts: [
+        ['Purpose', 'Why the job exists'],
+        ['Responsibilities', 'What it must deliver'],
+        ['Skills', 'What it takes to do it'],
+        ['Scope', 'How much ground it covers: team, product, region, budget'],
+        ['Autonomy', 'How much direction it gets and what it decides alone'],
+        ['Impact', 'The difference it makes to business results']
+      ],
+      q: 'What work are we actually paying for?',
+      ex: ['Senior Engineer is one job. Three people might hold it. Each of them fills a separate [[position]] and may carry a slightly different title.', 'Job, position, title and person are four different things. The architecture is built from jobs.'],
+      trap: 'Describing the person instead of the job. A job is defined by the work, not by the tenure, performance or history of whoever is in it today.',
+      caption: 'One job, and what it is made of. Scroll, or press the right arrow, to zoom out.',
+      desc: 'A single box representing one job, Senior Engineer, divided into purpose, responsibilities, skills, scope, autonomy and impact.'
+    },
+    {
+      id: 'level', nav: 'Level', title: 'What is a job level?',
+      lead: 'A level marks a meaningful step up in what a job demands: wider scope, more complexity, greater autonomy, bigger impact. Stack jobs of the same kind by level and you get a pathway.',
+      q: 'How big is this job compared with the others?',
+      ex: ['Associate Engineer (P1) through to Fellow (P6). Each step is defined by the same [[levelling factors]].', 'Level definitions hold across the whole company. A P3 in Engineering is the same size of job as a P3 in Finance.'],
+      trap: 'Levelling by tenure or by current pay. Both describe the person. Level describes the job. And if you cannot explain the difference between two adjacent levels in a sentence, you have one level too many.',
+      caption: 'One pathway: six levels of the same kind of work',
+      desc: 'The single job becomes a vertical column of six jobs, from Associate Engineer at the bottom to Fellow at the top.'
+    },
+    {
+      id: 'track', nav: 'Track', title: 'What is a career track?',
+      lead: 'A track is a type of career path with its own kind of contribution. Most architectures have at least two: [[individual contributor]], where impact comes through expertise, and management, where it comes through leading others.',
+      q: 'Can someone progress here without managing people?',
+      ex: ['From Senior Engineer (P3), one path climbs to Staff Engineer (P4). Another crosses to Team Lead (M1), which is a [[sideways move]], not a promotion.', 'The tracks run in parallel. A Manager (M2) and a Staff Engineer (P4) are the same size of job.'],
+      trap: 'Making management the only way up. Your strongest specialists then become reluctant managers, or leave.',
+      caption: 'Two tracks side by side. The links mark equal levels.',
+      desc: 'A second column, the management track, appears beside the individual contributor column, with links between jobs at the same level.'
+    },
+    {
+      id: 'sub-family', nav: 'Sub-family', title: 'What is a sub-family?',
+      lead: 'A sub-family is a distinct discipline: jobs doing the same kind of work at different levels. It is the finest grouping in the architecture and usually where a career ladder lives.',
+      q: 'What kind of work is this, specifically?',
+      ex: ['Backend, Frontend and Mobile are separate sub-families. A Senior Engineer exists in each one, at the same level, with different skills.', 'It is also the grouping most often used to match jobs to [[market pay data]].'],
+      trap: 'Creating a sub-family for every team. Sub-families follow the nature of the work, not the org chart. Teams get restructured. Disciplines stay put.',
+      caption: 'Each ladder is a sub-family: the same six levels, a different discipline. Management is shared.',
+      desc: 'Two more columns appear, giving three sub-families, Frontend, Mobile and Backend, plus a shared management column.'
+    },
+    {
+      id: 'family', nav: 'Family', title: 'What is a job family?',
+      lead: 'A job family groups sub-families that share a body of knowledge, similar skills and natural career moves between them.',
+      q: 'Which jobs belong together, and where can people move sideways?',
+      ex: ['Software Engineering holds Backend, Frontend and Mobile, with one management track across all three.', 'Data is a separate family. The work is related, but the core skills are different.'],
+      trap: 'Mirroring the org chart. An analyst who reports into Marketing is still in the Data family. Family follows the work. Reporting line follows the structure.',
+      caption: 'Two job families, each enclosing its sub-families',
+      desc: 'The columns are enclosed in a frame labelled Software Engineering, with a second family, Data, beside it.'
+    },
+    {
+      id: 'function', nav: 'Function', title: 'What is a function?',
+      lead: 'A function is the broadest grouping: a major area of the business that several job families roll up to.',
+      q: 'Which part of the business does this work serve?',
+      ex: ['Engineering holds the Software Engineering and Data families. Product & Design holds Product and Design.', 'Naming varies. Some frameworks call this top layer the job family and skip function altogether. Pick one set of terms and use it everywhere.'],
+      trap: 'Adding the layer before you need it. In a small company, families alone are often enough. A function with one family inside it is admin with no benefit.',
+      caption: 'Two functions, each holding its job families',
+      desc: 'The families are enclosed in a larger block labelled Engineering, with a second function, Product and Design, below it.'
+    },
+    {
+      id: 'pay', nav: 'Pay', title: 'How does pay attach?',
+      lead: '[[Pay ranges]] hang off the architecture. Each range is set for a level, and usually varies by family, because the market pays differently for different work at the same level.',
+      q: 'What is the right range for this job, at this level?',
+      ex: ['A P3 in Software Engineering and a P3 in Design are the same level, but can sit on different ranges.', 'Larger organisations often add a [[grade]] between the two: jobs map to a grade, and the grade carries the range. In smaller companies, level and grade are usually the same thing.'],
+      trap: 'Building the ranges first. Without levels and families underneath, a range has nothing to attach to, and every pay decision becomes a one-off negotiation.',
+      caption: 'Each bar is a pay range, low to high. It climbs with level and shifts by family.',
+      desc: 'Every job shows a horizontal bar for its pay range. The bars move right as levels rise and differ between families.'
+    },
+    {
+      id: 'architecture', nav: 'Whole map', title: 'The whole architecture',
+      lead: 'Put together, every job has an address: function, family, sub-family, track and level. That address is what the rest of your people practices are built on.',
+      parts: [
+        ['Pay', 'Ranges, benchmarking and consistent offers'],
+        ['Careers', 'Visible pathways up and across'],
+        ['Hiring', 'Consistent levels and titles'],
+        ['Planning', 'Headcount and cost by level and family'],
+        ['Pay equity', 'Like-for-like comparison of similar work']
+      ],
+      q: 'Where does every job sit, and how does it relate to all the others?',
+      ex: ['The job you started with: Engineering, Software Engineering, Backend, individual contributor, P3. It is the mint box.'],
+      trap: 'Treating it as a one-off project. The business changes, so the architecture needs an owner and a regular review.',
+      caption: '',
+      desc: 'The full map: four functions stacked, each holding its families, sub-families and levels. The starting job is highlighted.'
+    }
+  ];
+
+  var ORG = [
+    { name: 'Engineering', families: [
+      { name: 'Software Engineering', prem: .9, subs: [['Frontend', 'Engineer'], ['Mobile', 'Engineer'], ['Backend', 'Engineer']] },
+      { name: 'Data', prem: .75, subs: [['Data Engineering', 'Data Engineer'], ['Analytics', 'Analyst']] }
+    ] },
+    { name: 'Product & Design', families: [
+      { name: 'Product', prem: .7, subs: [['Product Mgmt', 'Product Manager']] },
+      { name: 'Design', prem: .3, subs: [['Product Design', 'Designer'], ['Research', 'Researcher']] }
+    ] },
+    { name: 'Go-to-market', families: [
+      { name: 'Sales', prem: .5, subs: [['Account Executive', 'Account Exec'], ['Sales Development', 'Sales Dev Rep']] },
+      { name: 'Marketing', prem: .15, subs: [['Growth', 'Marketer'], ['Brand', 'Brand Marketer']] },
+      { name: 'Customer', prem: 0, subs: [['Customer Success', 'CS Manager']] }
+    ] },
+    { name: 'People & Finance', families: [
+      { name: 'People', prem: .1, subs: [['People Partnering', 'People Partner'], ['Talent Acquisition', 'Recruiter'], ['Total Rewards', 'Reward Analyst']] },
+      { name: 'Finance', prem: .25, subs: [['Accounting', 'Accountant'], ['FP&A', 'Finance Analyst']] }
+    ] }
+  ];
+  var SHORT = ['Why the job exists', 'What it must deliver', 'What it takes to do it', 'How much ground it covers', 'What it decides alone', 'The difference it makes'];
+  var GLOSSARY = {
+    'position': 'One seat in the headcount plan. Several positions can share the same job.',
+    'levelling factors': 'The criteria used to size a job. Typically scope, complexity, autonomy and impact.',
+    'individual contributor': 'Someone whose impact comes through their own expertise, not through managing a team. Often shortened to IC.',
+    'sideways move': 'Also called a lateral move: a change of job at the same level, with no change in job size.',
+    'market pay data': 'Salary survey data showing what other employers pay for comparable jobs. Matching your jobs to it is called benchmarking.',
+    'pay ranges': 'The minimum to maximum an organisation will pay for a job, usually built around a midpoint.',
+    'grade': 'A pay tier. Jobs of similar size share a grade, and each grade carries one pay range.'
+  };
+  var NEXT_LABEL = ['Job', 'Job level', 'Career track', 'Sub-family', 'Job family', 'Function', 'Pay', 'The whole map'];
+  var PARTS_TITLE = { 0: 'The six parts of a job', 7: 'What it is used for' };
+  var OPEN = { 7: 'parts' };
+  var IC_PREFIX = ['Associate', '', 'Senior', 'Staff', 'Principal'];
+  var M_TITLES = ['Team Lead', 'Manager', 'Senior Manager', 'Director', 'VP'];
+
+  /* ================= Geometry ================= */
+  var BW = 120, BH = 40, CP = 136, RP = 50, ROWS = 7;
+  var FAM_PAD = 14, SF_HEAD = 24, FAM_GAP = 36, FUNC_PAD = 20, FUNC_TOP = 40, FUNC_GAP = 60;
+  var NS = 'http://www.w3.org/2000/svg';
+  var svg = document.getElementById('svg');
+  var stage = document.getElementById('stage');
+  var labelsEl = document.getElementById('labels');
+  var fades = [], labels = [];
+  var B = {}; // named bounding boxes
+
+  function el(name, attrs, parent) {
+    var e = document.createElementNS(NS, name);
+    for (var k in attrs) e.setAttribute(k, attrs[k]);
+    if (parent) parent.appendChild(e);
+    return e;
+  }
+  function fade(e, a, only) { e.classList.add('fade'); fades.push({ e: e, a: a, only: only }); return e; }
+  function label(kind, text, x, y, a, only) {
+    var d = document.createElement('div');
+    d.className = 'lb ' + kind;
+    kind = kind.split(' ')[0];
+    var s = document.createElement('span');
+    s.textContent = text;
+    d.appendChild(s);
+    labelsEl.appendChild(d);
+    labels.push({ e: d, kind: kind, x: x, y: y, a: a, only: only });
+  }
+  function union(a, b) {
+    if (!a) return { x: b.x, y: b.y, w: b.w, h: b.h };
+    var x = Math.min(a.x, b.x), y = Math.min(a.y, b.y);
+    return { x: x, y: y, w: Math.max(a.x + a.w, b.x + b.w) - x, h: Math.max(a.y + a.h, b.y + b.h) - y };
+  }
+
+  var gFunc = el('g', {}, svg), gFam = el('g', {}, svg), gTie = el('g', {}, svg), gBox = el('g', {}, svg), gExtra = el('g', {}, svg);
+  var counts = { func: 0, fam: 0, sub: 0 };
+
+  function makeBox(x, y, code, title, cls, a, row, prem, focus, tip) {
+    var g = fade(el('g', { 'class': 'box ' + cls + (focus ? ' focus' : '') }, gBox), a);
+    g.setAttribute('data-tip', tip);
+    el('rect', { 'class': 'b', x: x, y: y, width: BW, height: BH, rx: 1.5 }, g);
+    el('text', { 'class': 'bc', x: x + 8, y: y + 14 }, g).textContent = code;
+    el('text', { 'class': 'bt', x: x + 8, y: y + 29 }, g).textContent = title;
+    var p = el('g', { 'class': 'pay' }, g);
+    var t = Math.min(1, (row + prem) / 7.9), sx = x + 12 + t * (96 - 9);
+    el('line', { x1: x + 12, y1: y + 20, x2: x + 108, y2: y + 20 }, p);
+    el('rect', { x: sx, y: y + 16, width: 9, height: 8 }, p);
+    if (focus) {
+      var d = el('g', { 'class': 'detail', transform: 'translate(' + x + ',' + y + ') scale(0.1)' }, g);
+      el('text', { 'class': 'd-title', x: 50, y: 82 }, d).textContent = 'Senior Engineer';
+      el('text', { 'class': 'd-tag', x: 1150, y: 78, 'text-anchor': 'end' }, d).textContent = 'ONE JOB';
+      STOPS[0].parts.forEach(function (pt, i) {
+        var cx = 50 + (i % 3) * 375, cy = 122 + Math.floor(i / 3) * 128;
+        el('rect', { x: cx, y: cy, width: 350, height: 112 }, d);
+        el('text', { 'class': 'd-lab', x: cx + 20, y: cy + 48 }, d).textContent = pt[0];
+        el('text', { 'class': 'd-sub', x: cx + 20, y: cy + 84 }, d).textContent = SHORT[i];
+      });
+    }
+    return { x: x, y: y, w: BW, h: BH };
+  }
+
+  (function build() {
+    var y0 = 0;
+    ORG.forEach(function (fn, fi) {
+      counts.func++;
+      var funcA = fi === 0 ? 5 : (fi === 1 ? 5 : 7);
+      var contentA = fi === 0 ? 4 : funcA;
+      var famTop = y0 + FUNC_TOP, colsTop = famTop + FAM_PAD + SF_HEAD;
+      var famBottom = colsTop + ROWS * RP - (RP - BH) + FAM_PAD;
+      var fx = FUNC_PAD, funcBox = null;
+      fn.families.forEach(function (fam, fj) {
+        counts.fam++;
+        var focusFam = fi === 0 && fj === 0;
+        var a = focusFam ? 3 : contentA;
+        var n = fam.subs.length + 1;
+        var fw = FAM_PAD * 2 + n * CP - (CP - BW);
+        var frame = { x: fx, y: famTop, w: fw, h: famBottom - famTop };
+        fade(el('rect', { 'class': 'fam-frame', x: frame.x, y: frame.y, width: frame.w, height: frame.h }, gFam), Math.max(4, a));
+        label('fam', fam.name, frame.x, frame.y, Math.max(4, a));
+        funcBox = union(funcBox, frame);
+        if (focusFam) B.family = frame;
+        if (fi === 0) B.funcContent = union(B.funcContent, frame);
+
+        for (var c = 0; c < n; c++) {
+          var isM = c === n - 1;
+          var cx = fx + FAM_PAD + c * CP;
+          var focusCol = focusFam && c === n - 2;
+          var colA = focusFam ? (focusCol ? 1 : (isM ? 2 : 3)) : a;
+          label(isM ? 'sf mg' : 'sf', isM ? 'Management' : fam.subs[c][0], cx + BW / 2, colsTop, Math.max(3, colA));
+          var r0 = isM ? 2 : 0, r1 = isM ? 6 : 5;
+          for (var r = r0; r <= r1; r++) {
+            var by = colsTop + (ROWS - 1 - r) * RP;
+            var code, title;
+            if (isM) { code = 'M' + (r - 1); title = M_TITLES[r - 2]; }
+            else { code = 'P' + (r + 1); title = r === 5 ? 'Fellow' : (IC_PREFIX[r] + ' ' + fam.subs[c][1]).trim(); }
+            var isFocus = focusCol && r === 2;
+            var bb = makeBox(cx, by, code, title, isM ? 'm' : 'ic', isFocus ? 0 : colA, r, fam.prem, isFocus,
+              title + ' \u00b7 ' + code + '|' + (isM ? 'Management track' : fam.subs[c][0]) + ' \u00b7 ' + fam.name + ' \u00b7 ' + fn.name);
+            if (isFocus) B.job = bb;
+            if (focusCol) B.column = union(B.column, bb);
+            if (focusFam && (focusCol || isM)) B.tracks = union(B.tracks, bb);
+            if (focusFam) B.columns = union(B.columns, bb);
+            if (isM && r <= 5) {
+              fade(el('line', { 'class': 'tie', x1: cx - (CP - BW), y1: by + BH / 2, x2: cx, y2: by + BH / 2 }, gTie), focusFam ? 2 : a);
+            }
+          }
+          if (focusCol) {
+            var bot = colsTop + (ROWS - 1) * RP + BH;
+            label('track', 'Individual contributor', cx + BW / 2, bot, 2, 2);
+            label('track', 'Management', cx + CP + BW / 2, bot, 2, 2);
+            var ax = cx - 16, top = colsTop + RP, g = fade(el('g', {}, gExtra), 1, 1);
+            el('path', { 'class': 'arrow', d: 'M' + ax + ' ' + bot + ' V' + top + ' M' + (ax - 4) + ' ' + (top + 7) + ' L' + ax + ' ' + top + ' L' + (ax + 4) + ' ' + (top + 7) }, g);
+            label('axis', 'More scope, complexity, autonomy, impact', ax - 14, (top + bot) / 2, 1, 1);
+          }
+          if (!isM) counts.sub++;
+        }
+        fx += fw + FAM_GAP;
+      });
+      var fr = { x: funcBox.x - FUNC_PAD, y: y0, w: funcBox.w + FUNC_PAD * 2, h: famBottom + FUNC_PAD - y0 };
+      fade(el('rect', { 'class': 'func-frame', x: fr.x, y: fr.y, width: fr.w, height: fr.h }, gFunc), funcA);
+      label('func', fn.name, fr.x, fr.y + fr.h / 2, funcA);
+      if (fi < 2) B.twoFuncs = union(B.twoFuncs, fr);
+      B.all = union(B.all, fr);
+      y0 = fr.y + fr.h + FUNC_GAP;
+    });
+  })();
+
+  STOPS[7].caption = counts.func + ' functions, ' + counts.fam + ' families, ' + counts.sub + ' sub-families. The mint box is where you started.';
+
+  /* ================= Camera ================= */
+  var W = 0, H = 0, narrow = false;
+  var cam = null, anim = null, current = 0;
+  var reduce = window.matchMedia('(prefers-reduced-motion: reduce)');
+
+  function target(i) {
+    var base = narrow ? { l: 14, t: 16, r: 14, b: 120 } : { l: 32, t: 28, r: 32, b: 126 };
+    var b, ins = { l: base.l, t: base.t, r: base.r, b: base.b };
+    if (i === 0) { b = B.job; ins.l += W * .04; ins.r += W * .04; }
+    else if (i === 1) { b = B.column; ins.l += 60; ins.r += 60; }
+    else if (i === 2) { b = B.tracks; ins.b += 30; }
+    else if (i === 3) { b = B.columns; ins.t += narrow ? 34 : 52; }
+    else if (i === 4) { b = B.funcContent; ins.t += 24; }
+    else { b = i === 7 ? B.all : B.twoFuncs; ins.l += narrow ? 82 : 116; }
+    var s = Math.min((W - ins.l - ins.r) / b.w, (H - ins.t - ins.b) / b.h);
+    var px = ins.l + (W - ins.l - ins.r - b.w * s) / 2, py = ins.t + (H - ins.t - ins.b - b.h * s) / 2;
+    return { s: s, cx: b.x + (W / 2 - px) / s, cy: b.y + (H / 2 - py) / s };
+  }
+  function apply(c) {
+    var w = W / c.s, h = H / c.s, x = c.cx - w / 2, y = c.cy - h / 2;
+    svg.setAttribute('viewBox', x + ' ' + y + ' ' + w + ' ' + h);
+    for (var i = 0; i < labels.length; i++) {
+      var L = labels[i];
+      L.e.style.transform = 'translate(' + ((L.x - x) * c.s).toFixed(1) + 'px,' + ((L.y - y) * c.s).toFixed(1) + 'px)';
+    }
+  }
+  function ease(t) { return t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2; }
+  function flyTo(to, instant) {
+    if (anim) cancelAnimationFrame(anim);
+    if (instant || !cam || reduce.matches) { cam = to; apply(cam); return; }
+    var from = cam, t0 = performance.now(), dur = 950;
+    (function frame(now) {
+      var t = ease(Math.min(1, (now - t0) / dur));
+      var s = from.s * Math.pow(to.s / from.s, t);
+      var u = Math.abs(to.s - from.s) < 1e-6 ? t : (1 / s - 1 / from.s) / (1 / to.s - 1 / from.s);
+      cam = { s: s, cx: from.cx + (to.cx - from.cx) * u, cy: from.cy + (to.cy - from.cy) * u };
+      apply(cam);
+      if (t < 1) anim = requestAnimationFrame(frame); else { cam = to; apply(cam); }
+    })(t0);
+  }
+
+  /* ================= State ================= */
+  var stepsEl = document.getElementById('steps');
+  var panelInner = document.getElementById('panelInner');
+  var captionEl = document.getElementById('caption');
+  var prevBtn = document.getElementById('prev'), nextBtn = document.getElementById('next');
+  var footPrev = document.getElementById('footPrev'), footNext = document.getElementById('footNext');
+  var panelScroll = document.getElementById('panelScroll'), tipEl = document.getElementById('tip');
+  var stepBtns = STOPS.map(function (s, i) {
+    var li = document.createElement('li'), b = document.createElement('button');
+    b.type = 'button';
+    b.innerHTML = '<i></i><span>' + s.nav + '</span>';
+    b.setAttribute('aria-label', 'Level ' + i + ': ' + s.nav);
+    b.addEventListener('click', function () { go(i); });
+    li.appendChild(b); stepsEl.appendChild(li);
+    return b;
+  });
+
+  function esc(s) { return s.replace(/&/g, '&amp;').replace(/</g, '&lt;'); }
+  function rich(s) {
+    return esc(s).replace(/\[\[(.+?)\]\]/g, function (m, t) {
+      return '<button type="button" class="term" data-term="' + t.toLowerCase() + '">' + t + '</button>';
+    });
+  }
+  function section(key, title, body, open) {
+    return '<div class="acc' + (open ? ' open' : '') + '"><h2><button type="button" class="acc-btn" aria-expanded="' + (open ? 'true' : 'false') + '" data-acc="' + key + '">' + title + '</button></h2>' +
+      '<div class="acc-body"><div>' + body + '</div></div></div>';
+  }
+  function renderPanel(i) {
+    var s = STOPS[i], h = '', open = OPEN[i] || 'ex';
+    h += '<p class="eyebrow">Level ' + i + ' of ' + (STOPS.length - 1) + '</p>';
+    h += '<h1>' + esc(s.title) + '</h1>';
+    h += '<p class="lead">' + rich(s.lead) + '</p>';
+    h += '<div class="ask"><h2>The question it answers</h2><p>' + esc(s.q) + '</p></div>';
+    h += '<div>';
+    if (s.parts && i === 7) h += partsSection(s, i, open);
+    h += section('ex', 'Example', s.ex.map(function (p) { return '<p>' + rich(p) + '</p>'; }).join(''), open === 'ex');
+    h += section('trap', 'Common mistake', '<p>' + rich(s.trap) + '</p>', false);
+    if (s.parts && i !== 7) h += partsSection(s, i, open);
+    h += '</div>';
+    panelInner.innerHTML = h;
+    var last = i === STOPS.length - 1;
+    footNext.innerHTML = last
+      ? '<span><small>Finished</small><b>Back to the start</b></span><span aria-hidden="true">&#8634;</span>'
+      : '<span><small>Zoom out to</small><b>' + esc(NEXT_LABEL[i + 1]) + '</b></span><span aria-hidden="true">&rarr;</span>';
+    footPrev.disabled = i === 0;
+  }
+  function partsSection(s, i, open) {
+    return section('parts', PARTS_TITLE[i], '<dl class="parts">' + s.parts.map(function (p) { return '<dt>' + esc(p[0]) + '</dt><dd>' + esc(p[1]) + '</dd>'; }).join('') + '</dl>', open === 'parts');
+  }
+  panelInner.addEventListener('click', function (e) {
+    var b = e.target.closest('.acc-btn');
+    if (!b) return;
+    var was = b.getAttribute('aria-expanded') === 'true';
+    panelInner.querySelectorAll('.acc-btn').forEach(function (o) { o.setAttribute('aria-expanded', 'false'); o.closest('.acc').classList.remove('open'); });
+    b.setAttribute('aria-expanded', was ? 'false' : 'true');
+    b.closest('.acc').classList.toggle('open', !was);
+  });
+
+  /* ---------- Tooltips ---------- */
+  function showTip(html, x, y, above) {
+    tipEl.innerHTML = html;
+    tipEl.classList.add('on');
+    var r = tipEl.getBoundingClientRect(), vw = document.documentElement.clientWidth;
+    var left = Math.max(8, Math.min(vw - r.width - 8, x - (above ? r.width / 2 : -14)));
+    var top = above ? y - r.height - 8 : y + 16;
+    if (top < 8) top = y + 24;
+    if (top + r.height > window.innerHeight - 8) top = y - r.height - 12;
+    tipEl.style.transform = 'translate(' + Math.round(left) + 'px,' + Math.round(top) + 'px)';
+  }
+  function hideTip() { tipEl.classList.remove('on'); }
+  function termTip(t) {
+    var r = t.getBoundingClientRect();
+    showTip('<b>' + esc(t.textContent) + '</b><span>' + esc(GLOSSARY[t.dataset.term] || '') + '</span>', r.left + r.width / 2, r.top, true);
+  }
+  panelInner.addEventListener('mouseover', function (e) { var t = e.target.closest('.term'); if (t) termTip(t); });
+  panelInner.addEventListener('mouseout', function (e) { if (e.target.closest('.term')) hideTip(); });
+  panelInner.addEventListener('focusin', function (e) { var t = e.target.closest('.term'); if (t) termTip(t); });
+  panelInner.addEventListener('focusout', hideTip);
+  panelInner.addEventListener('click', function (e) { var t = e.target.closest('.term'); if (t) termTip(t); });
+  svg.addEventListener('pointermove', function (e) {
+    var g = e.target.closest ? e.target.closest('.box.on') : null;
+    if (!g || current === 0 || e.pointerType === 'touch') { hideTip(); return; }
+    var p = g.getAttribute('data-tip').split('|');
+    showTip('<b>' + esc(p[0]) + '</b><span>' + esc(p[1]) + '</span>', e.clientX, e.clientY, false);
+  });
+  svg.addEventListener('pointerleave', hideTip);
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape') hideTip(); });
+  window.addEventListener('scroll', hideTip, true);
+
+  function update(i, instant) {
+    var to = target(i);
+    svg.dataset.stop = i;
+    labelsEl.dataset.stop = i;
+    svg.classList.toggle('txt', i >= 1 && i <= 4 && 8.5 * to.s >= 7);
+    fades.forEach(function (f) { f.e.classList.toggle('on', i >= f.a && (f.only == null || f.only === i)); });
+    labels.forEach(function (L) {
+      var ok = i >= L.a && (L.only == null || L.only === i);
+      if (L.kind === 'sf') ok = ok && to.s >= .66;
+      if (L.kind === 'fam') ok = ok && to.s >= (narrow ? .3 : .2);
+      L.e.classList.toggle('on', ok);
+    });
+    stepBtns.forEach(function (b, k) { if (k === i) b.setAttribute('aria-current', 'step'); else b.removeAttribute('aria-current'); b.parentNode.classList.toggle('done', k <= i); });
+    hideTip();
+    prevBtn.disabled = i === 0; nextBtn.disabled = i === STOPS.length - 1;
+    captionEl.textContent = STOPS[i].caption;
+    document.getElementById('svgdesc').textContent = STOPS[i].desc;
+    flyTo(to, instant);
+  }
+
+  function go(i, instant) {
+    i = Math.max(0, Math.min(STOPS.length - 1, i));
+    if (i === current && cam) return;
+    current = i;
+    update(i, instant);
+    if (instant) renderPanel(i);
+    else {
+      panelInner.classList.add('swap');
+      setTimeout(function () { renderPanel(current); panelInner.classList.remove('swap'); panelScroll.scrollTop = 0; }, 230);
+    }
+    if (!instant && window.matchMedia('(max-width: 860px)').matches && window.scrollY > 0) window.scrollTo({ top: 0, behavior: reduce.matches ? 'auto' : 'smooth' });
+    try { history.replaceState(null, '', '#' + STOPS[i].id); } catch (e) {}
+  }
+
+  function measure() {
+    var r = stage.getBoundingClientRect();
+    W = r.width; H = r.height; narrow = W < 620;
+  }
+  function fromHash() {
+    var id = location.hash.slice(1);
+    for (var i = 0; i < STOPS.length; i++) if (STOPS[i].id === id) return i;
+    return 0;
+  }
+
+  /* ================= Input ================= */
+  prevBtn.addEventListener('click', function () { go(current - 1); });
+  nextBtn.addEventListener('click', function () { go(current + 1); });
+  footPrev.addEventListener('click', function () { go(current - 1); });
+  footNext.addEventListener('click', function () { go(current === STOPS.length - 1 ? 0 : current + 1); });
+  document.addEventListener('keydown', function (e) {
+    if (e.metaKey || e.ctrlKey || e.altKey) return;
+    var tag = (e.target.tagName || '').toLowerCase();
+    if (e.key === 'ArrowRight' || e.key === 'ArrowDown' || e.key === 'PageDown') { go(current + 1); e.preventDefault(); }
+    else if (e.key === 'ArrowLeft' || e.key === 'ArrowUp' || e.key === 'PageUp') { go(current - 1); e.preventDefault(); }
+    else if (e.key === 'Home') { go(0); e.preventDefault(); }
+    else if (e.key === 'End') { go(STOPS.length - 1); e.preventDefault(); }
+    else if (tag !== 'button' && /^[1-8]$/.test(e.key)) go(+e.key - 1);
+  });
+  var acc = 0, lock = 0, lastWheel = 0, coasting = false;
+  document.addEventListener('wheel', function (e) {
+    if (e.ctrlKey) return; // leave browser pinch-zoom alone
+    var stacked = window.matchMedia('(max-width: 860px)').matches;
+    var overStage = stage.contains(e.target);
+    var dy = e.deltaY * (e.deltaMode === 1 ? 33 : (e.deltaMode === 2 ? 300 : 1));
+    if (!dy) return;
+    var dir = dy > 0 ? 1 : -1;
+    if (overStage) {
+      // in the stacked layout, let the page scroll on once the zoom runs out
+      if (stacked && (current + dir < 0 || current + dir > STOPS.length - 1)) return;
+    } else {
+      if (stacked) return;
+      if (panelScroll.contains(e.target) && panelScroll.scrollHeight > panelScroll.clientHeight + 1) return;
+    }
+    e.preventDefault();
+    var now = Date.now(), gap = now - lastWheel;
+    lastWheel = now;
+    if (now < lock) { acc = 0; return; }
+    if (coasting) { // ignore trackpad momentum left over from the last step
+      if (gap < 90 && Math.abs(dy) < 40) return;
+      coasting = false;
+    }
+    acc += dy;
+    if (Math.abs(acc) >= 40) { go(current + (acc > 0 ? 1 : -1)); acc = 0; lock = now + 480; coasting = true; }
+  }, { passive: false });
+  var tx = null, ty = null;
+  stage.addEventListener('touchstart', function (e) { tx = e.touches[0].clientX; ty = e.touches[0].clientY; }, { passive: true });
+  stage.addEventListener('touchend', function (e) {
+    if (tx == null) return;
+    var dx = e.changedTouches[0].clientX - tx, dy = e.changedTouches[0].clientY - ty;
+    if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy) * 1.5) go(current + (dx < 0 ? 1 : -1));
+    tx = null;
+  }, { passive: true });
+  window.addEventListener('hashchange', function () { go(fromHash()); });
+  var rt;
+  window.addEventListener('resize', function () {
+    clearTimeout(rt);
+    rt = setTimeout(function () { measure(); update(current, true); }, 80);
+  });
+
+  measure();
+  current = fromHash();
+  renderPanel(current);
+  update(current, true);
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(function () { update(current, true); });
+})();
+</script>
+</body>
+</html>
