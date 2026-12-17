@@ -51,8 +51,14 @@
     padding: 20px 32px 18px;
     border-bottom: 1px solid var(--line);
   }
-  .brand { font-family: var(--serif); font-weight: 600; font-size: 22px; letter-spacing: .04em; color: var(--deep); }
-  .strap { font-size: 14px; color: var(--muted); font-weight: 400; }
+  .head-left { display: flex; align-items: baseline; gap: 16px; min-width: 0; }
+  .brand { font-family: var(--serif); font-weight: 600; font-size: 22px; letter-spacing: .04em; color: var(--deep); text-decoration: none; }
+  .brand:hover { text-decoration: underline; text-decoration-thickness: 1.5px; text-underline-offset: 4px; }
+  .strap { font-size: 14px; color: var(--muted); font-weight: 400; padding-left: 16px; border-left: 1px solid var(--line); white-space: nowrap; }
+  .news { font-size: 13.5px; font-weight: 400; color: var(--muted); text-decoration: none; white-space: nowrap; }
+  .news b { font-weight: 500; color: var(--deep); margin-left: 6px; border-bottom: 1px solid var(--deep); padding-bottom: 1px; }
+  .news:hover b { background: var(--mint); }
+  .news-short { display: none; }
 
   /* ---------- Stage (diagram) ---------- */
   .stage { position: relative; overflow: hidden; touch-action: pan-y; }
@@ -230,11 +236,23 @@
     .panel-scroll { padding: 34px 30px 20px; }
     .panel-foot { padding: 14px 30px 18px; }
   }
+  @media (max-width: 1100px) and (min-width: 861px) {
+    .news-long { display: none; }
+    .news-short { display: inline; }
+  }
   @media (max-width: 860px) {
     html, body { height: auto; }
     .app { display: block; height: auto; }
     header { padding: 14px 18px 12px; }
-    .strap { font-size: 12px; text-align: right; }
+    .strap { font-size: 12px; }
+    .news {
+      position: fixed; left: 0; right: 0; bottom: 0; z-index: 5; text-align: center;
+      padding: 10px 14px calc(10px + env(safe-area-inset-bottom)); font-size: 12.5px;
+      background: var(--tone); border-top: 1px solid var(--line);
+    }
+    .news-long { display: none; }
+    .news-short { display: inline; }
+    .panel-foot { margin-bottom: 44px; }
     .stage { position: sticky; top: 0; height: 50vh; height: 50svh; min-height: 320px; background: var(--bg); z-index: 2; border-bottom: 1px solid var(--line); }
     .stepper { padding: 0 12px; height: 60px; gap: 8px; }
     .rail button { height: 52px; }
@@ -272,8 +290,15 @@
 <body>
 <div class="app">
   <header>
-    <div class="brand">FNDN</div>
-    <div class="strap">Job architecture, from one job to the whole map</div>
+    <div class="head-left">
+      <a class="brand" href="https://www.fndn.com.au/" target="_blank" rel="noopener" aria-label="FNDN, visit the main site (opens in a new tab)">FNDN</a>
+      <span class="strap">Job architecture guide</span>
+    </div>
+    <a class="news" href="https://fndnseries.fndn.com.au/subscribe?utm_source=architecture-guide&amp;utm_medium=banner&amp;utm_campaign=job-architecture-guide" target="_blank" rel="noopener">
+      <span class="news-long">Weekly people and comp insights for startups.</span>
+      <span class="news-short">FNDN Series newsletter.</span>
+      <b>Subscribe &rarr;</b>
+    </a>
   </header>
 
   <section class="stage" id="stage" aria-label="Job architecture diagram">
