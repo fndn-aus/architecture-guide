@@ -73,6 +73,7 @@
   .labels[data-stop="3"] .lb.sf span { font-family: var(--serif); font-size: 20px; font-weight: 500; color: var(--deep); padding-bottom: 12px; }
   .labels[data-stop="3"] .lb.sf:not(.mg) span::after { content: ""; display: block; height: 3px; margin-top: 6px; background: var(--mint); }
   .labels[data-stop="3"] .lb.sf.mg span { font-family: var(--sans); font-size: 13px; font-weight: 400; color: var(--muted); }
+  .lb.fh span { transform: translate(-50%, -100%); font-family: var(--serif); font-size: 17px; font-weight: 500; color: var(--deep); padding-bottom: 10px; }
   .lb.fam span { transform: translate(0, -100%); font-size: 12px; font-weight: 500; padding-bottom: 5px; letter-spacing: .01em; }
   .lb.func span { transform: translate(-100%, -50%); font-family: var(--serif); font-weight: 500; font-size: 15px; padding-right: 14px; text-align: right; white-space: normal; width: 118px; line-height: 1.2; }
   .lb.track span { transform: translate(-50%, 0); font-size: 12px; font-weight: 400; color: var(--muted); padding-top: 8px; }
@@ -90,7 +91,7 @@
     border-top: 1px solid var(--line);
     background: var(--bg);
   }
-  .rail { list-style: none; display: flex; margin: 0; padding: 0; flex: 0 1 620px; }
+  .rail { list-style: none; display: flex; margin: 0; padding: 0; flex: 0 1 700px; }
   .rail li { flex: 1; position: relative; }
   .rail li::before {
     content: ""; position: absolute; top: 17px; right: 50%; width: 100%; height: 1px;
@@ -149,6 +150,18 @@
   svg[data-stop="6"] .pay { opacity: 1; }
   .pay line { stroke: rgba(26, 27, 31, .25); stroke-width: 1; }
   .pay rect { fill: var(--deep); }
+  .box.fade { transition: opacity .55s ease, transform 1.05s cubic-bezier(.65, 0, .2, 1) var(--d, 0s); }
+  svg[data-stop="8"] .box.fade { opacity: 0; transition: opacity .35s ease 1.15s, transform 1.05s cubic-bezier(.65, 0, .2, 1) var(--d, 0s); }
+  svg[data-stop="8"] .fw.fade { transition: opacity .45s ease 1.1s; }
+  .labels[data-stop="8"] .lb.fh { transition-delay: 1.1s; }
+  .box rect.b { transition: fill .5s ease; }
+  svg[data-stop="8"] .box.focus rect.b { fill: var(--paper); stroke: var(--ink); stroke-width: 1; }
+  .fbox rect { fill: var(--paper); stroke: var(--ink); stroke-width: 1; }
+  .fbox.m rect { fill: var(--bg); }
+  .fbox text { font-family: var(--sans); fill: var(--ink); }
+  .fbox .fc { font-size: 12px; font-weight: 500; fill: var(--muted); }
+  .fbox .fl { font-size: 21px; font-weight: 500; }
+  .fbox .fd { font-size: 12.5px; font-weight: 300; }
   .tie { stroke: var(--deep); stroke-width: 1; }
   .arrow { stroke: var(--deep); stroke-width: 1; fill: none; }
 
@@ -243,9 +256,16 @@
     .labels[data-stop="3"] .lb.sf span { font-size: 14px; padding-bottom: 8px; }
     .labels[data-stop="3"] .lb.sf.mg span { font-size: 11px; }
     .detail .d-sub { display: none; }
+    .fbox .fd { display: none; }
+    .fbox .fl { font-size: 26px; }
+    .fbox .fc { font-size: 15px; }
+    .lb.fh span { font-size: 12.5px; padding-bottom: 6px; }
+    .rail button span { font-size: 10.5px; }
   }
   @media (prefers-reduced-motion: reduce) {
     .fade, .lb, .bc, .bt, .detail, .pay, .panel-inner, .acc-body, .rail button i { transition: none; }
+    .box.fade, svg[data-stop="8"] .box.fade, svg[data-stop="8"] .fw.fade { transition: none; }
+    .labels[data-stop="8"] .lb.fh { transition-delay: 0s; }
   }
 </style>
 </head>
@@ -371,6 +391,15 @@
       trap: 'Treating it as a one-off project. The business changes, so the architecture needs an owner and a regular review.',
       caption: '',
       desc: 'The full map: four functions stacked, each holding its families, sub-families and levels. The starting job is highlighted.'
+    },
+    {
+      id: 'framework', nav: 'Framework', title: 'One framework',
+      lead: 'Strip away the families and one thing is left: a single level framework. Every job on the map, whatever the function, is sized against the same set of levels and the same two tracks.',
+      q: 'What does each level mean, whatever the kind of work?',
+      ex: ['A Senior Engineer, a Senior Designer and a Senior Accountant are all P3. The framework defines P3 once: how much scope, complexity, autonomy and impact the level carries.', 'Each family then adds its own skills and titles on top.'],
+      trap: 'Writing a separate set of level definitions for every family. They drift apart, and a P3 stops meaning the same thing across the company. Define each level once, then let families add the detail.',
+      caption: 'One set of levels and two tracks, shared by every family',
+      desc: 'A single generic framework: six individual contributor levels and five management levels, with links between equal levels.'
     }
   ];
 
@@ -403,7 +432,10 @@
     'pay ranges': 'The minimum to maximum an organisation will pay for a job, usually built around a midpoint.',
     'grade': 'A pay tier. Jobs of similar size share a grade, and each grade carries one pay range.'
   };
-  var NEXT_LABEL = ['Job', 'Job level', 'Career track', 'Sub-family', 'Job family', 'Function', 'Pay', 'The whole map'];
+  var NEXT_LABEL = ['Job', 'Job level', 'Career track', 'Sub-family', 'Job family', 'Function', 'Pay', 'The whole map', 'One framework'];
+  var MAP_LAST = 7; // last stop that shows the family map
+  var FRAME_IC = [['Associate', 'Learns the work. Delivers set tasks with guidance.'], ['Intermediate', 'Works independently on defined problems.'], ['Senior', 'Owns complex work from start to finish.'], ['Staff', 'Leads work across a team or domain.'], ['Principal', 'Sets direction across several teams.'], ['Fellow', 'Shapes direction for the whole company.']];
+  var FRAME_M = [['Team Lead', 'Leads a small team and still does the work.'], ['Manager', 'Manages a team and its results.'], ['Senior Manager', 'Manages managers, or one large team.'], ['Director', 'Runs a department and sets its strategy.'], ['VP', 'Leads a function. Accountable for its results.']];
   var PARTS_TITLE = { 0: 'The six parts of a job', 7: 'What it is used for' };
   var OPEN = { 7: 'parts' };
   var IC_PREFIX = ['Associate', '', 'Senior', 'Staff', 'Principal'];
@@ -444,10 +476,13 @@
 
   var gFunc = el('g', {}, svg), gFam = el('g', {}, svg), gTie = el('g', {}, svg), gBox = el('g', {}, svg), gExtra = el('g', {}, svg);
   var counts = { func: 0, fam: 0, sub: 0 };
+  var boxes = [], FWG = null;
 
   function makeBox(x, y, code, title, cls, a, row, prem, focus, tip) {
     var g = fade(el('g', { 'class': 'box ' + cls + (focus ? ' focus' : '') }, gBox), a);
     g.setAttribute('data-tip', tip);
+    g.style.setProperty('--d', ((counts.func - 1) * 0.09 + row * 0.015).toFixed(3) + 's');
+    boxes.push({ g: g, x: x, y: y, row: row, m: cls === 'm' });
     el('rect', { 'class': 'b', x: x, y: y, width: BW, height: BH, rx: 1.5 }, g);
     el('text', { 'class': 'bc', x: x + 8, y: y + 14 }, g).textContent = code;
     el('text', { 'class': 'bt', x: x + 8, y: y + 29 }, g).textContent = title;
@@ -535,6 +570,29 @@
     });
   })();
 
+  (function buildFramework() {
+    var FW = 380, FH = 78, FP = 92, GAP = 40;
+    var x0 = B.all.x + B.all.w / 2 - (FW * 2 + GAP) / 2, y0 = B.all.y + B.all.h / 2 - (6 * FP + FH) / 2;
+    var g = fade(el('g', { 'class': 'fw' }, svg), 8); fades[fades.length - 1].max = 8;
+    FWG = { x0: x0, y0: y0, w: FW, h: FH, p: FP, gap: GAP };
+    function fbox(x, r, code, item, cls) {
+      var y = y0 + (6 - r) * FP, b = el('g', { 'class': 'fbox ' + cls }, g);
+      el('rect', { x: x, y: y, width: FW, height: FH, rx: 2 }, b);
+      el('text', { 'class': 'fc', x: x + 18, y: y + 23 }, b).textContent = code;
+      el('text', { 'class': 'fl', x: x + 18, y: y + 47 }, b).textContent = item[0];
+      el('text', { 'class': 'fd', x: x + 18, y: y + 66 }, b).textContent = item[1];
+      B.frame = union(B.frame, { x: x, y: y, w: FW, h: FH });
+      return y;
+    }
+    FRAME_IC.forEach(function (it, r) { fbox(x0, r, 'P' + (r + 1), it, ''); });
+    FRAME_M.forEach(function (it, k) {
+      var y = fbox(x0 + FW + GAP, k + 2, 'M' + (k + 1), it, 'm');
+      if (k < 4) el('line', { 'class': 'tie', x1: x0 + FW, y1: y + FH / 2, x2: x0 + FW + GAP, y2: y + FH / 2 }, g);
+    });
+    label('fh', 'Individual contributor', x0 + FW / 2, y0 + FP, 8); labels[labels.length - 1].max = 8;
+    label('fh', 'Management', x0 + FW + GAP + FW / 2, y0, 8); labels[labels.length - 1].max = 8;
+  })();
+
   STOPS[7].caption = counts.func + ' functions, ' + counts.fam + ' families, ' + counts.sub + ' sub-families. The mint box is where you started.';
 
   /* ================= Camera ================= */
@@ -550,6 +608,7 @@
     else if (i === 2) { b = B.tracks; ins.b += 30; }
     else if (i === 3) { b = B.columns; ins.t += narrow ? 34 : 52; }
     else if (i === 4) { b = B.funcContent; ins.t += 24; }
+    else if (i === 8) { b = B.frame; ins.t += narrow ? 26 : 40; }
     else { b = i === 7 ? B.all : B.twoFuncs; ins.l += narrow ? 82 : 116; }
     var s = Math.min((W - ins.l - ins.r) / b.w, (H - ins.t - ins.b) / b.h);
     var px = ins.l + (W - ins.l - ins.r - b.w * s) / 2, py = ins.t + (H - ins.t - ins.b - b.h * s) / 2;
@@ -671,10 +730,17 @@
     var to = target(i);
     svg.dataset.stop = i;
     labelsEl.dataset.stop = i;
+    // final stage: every ladder on the map flies into the one shared framework
+    boxes.forEach(function (b) {
+      if (i !== 8) { b.g.style.transform = ''; return; }
+      var sx = FWG.w / BW, sy = FWG.h / BH;
+      var fx = FWG.x0 + (b.m ? FWG.w + FWG.gap : 0), fy = FWG.y0 + (6 - b.row) * FWG.p;
+      b.g.style.transform = 'translate(' + (fx - b.x * sx).toFixed(2) + 'px,' + (fy - b.y * sy).toFixed(2) + 'px) scale(' + sx.toFixed(4) + ',' + sy.toFixed(4) + ')';
+    });
     svg.classList.toggle('txt', i >= 1 && i <= 4 && 8.5 * to.s >= 7);
-    fades.forEach(function (f) { f.e.classList.toggle('on', i >= f.a && (f.only == null || f.only === i)); });
+    fades.forEach(function (f) { f.e.classList.toggle('on', i >= f.a && i <= (f.max || MAP_LAST) && (f.only == null || f.only === i)); });
     labels.forEach(function (L) {
-      var ok = i >= L.a && (L.only == null || L.only === i);
+      var ok = i >= L.a && i <= (L.max || MAP_LAST) && (L.only == null || L.only === i);
       if (L.kind === 'sf') ok = ok && to.s >= .66;
       if (L.kind === 'fam') ok = ok && to.s >= (narrow ? .3 : .2);
       L.e.classList.toggle('on', ok);
@@ -723,7 +789,7 @@
     else if (e.key === 'ArrowLeft' || e.key === 'ArrowUp' || e.key === 'PageUp') { go(current - 1); e.preventDefault(); }
     else if (e.key === 'Home') { go(0); e.preventDefault(); }
     else if (e.key === 'End') { go(STOPS.length - 1); e.preventDefault(); }
-    else if (tag !== 'button' && /^[1-8]$/.test(e.key)) go(+e.key - 1);
+    else if (tag !== 'button' && /^[1-9]$/.test(e.key)) go(+e.key - 1);
   });
   var acc = 0, lock = 0, lastWheel = 0, coasting = false;
   document.addEventListener('wheel', function (e) {
